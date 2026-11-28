@@ -4,6 +4,7 @@ import { useAuth } from '../context/AuthContext'
 import {
   acceptRide,
   completeRide,
+  createDriverProfile,
   getCurrentDriver,
   getDriverRides,
   isForbidden,
@@ -34,6 +35,11 @@ function DriverPage() {
   const [isSaving, setIsSaving] = useState(false)
   const [error, setError] = useState('')
   const [location, setLocation] = useState({ latitude: '', longitude: '' })
+  const [needsProfile, setNeedsProfile] = useState(false)
+  const [profileForm, setProfileForm] = useState({
+    name: user?.name || '', email: user?.email || '', phone: '',
+    vehicleDetails: '', latitude: '', longitude: '',
+  })
 
   useEffect(() => {
     loadDashboard()
@@ -47,6 +53,7 @@ function DriverPage() {
     try {
       const [currentDriver, driverRides] = await Promise.all([getCurrentDriver(), getDriverRides()])
       setDriver(currentDriver)
+      setNeedsProfile(false)
       setRides(driverRides)
       setLocation({ latitude: currentDriver.latitude ?? '', longitude: currentDriver.longitude ?? '' })
     } catch (requestError) {
@@ -54,6 +61,26 @@ function DriverPage() {
     } finally {
       setIsLoading(false)
       setIsRefreshing(false)
+    }
+  }
+
+  async function handleProfileSubmit(event) {
+    event.preventDefault()
+    setIsSaving(true)
+    setError('')
+    try {
+      await createDriverProfile({
+        ...profileForm,
+        latitude: Number(profileForm.latitude),
+        longitude: Number(profileForm.longitude),
+      })
+      setNeedsProfile(false)
+      toast.success('Driver profile created.')
+      await loadDashboard()
+    } catch (requestError) {
+      handleRequestError(requestError)
+    } finally {
+      setIsSaving(false)
     }
   }
 
@@ -106,8 +133,9 @@ function DriverPage() {
       message = 'Your session has expired. Please log in again.'
     } else if (isForbidden(requestError)) {
       message = 'You are not allowed to access this driver resource.'
-    } else if (requestError.status === 404) {
-      message = 'No driver profile exists for this account.'
+    } else if (requestError.status === 404 && !driver) {
+      setNeedsProfile(true)
+      message = 'Complete your driver profile to continue.'
     } else if (requestError.status === 503) {
       message = 'The assigned rides service is temporarily unavailable. Please try again shortly.'
     }
@@ -117,6 +145,37 @@ function DriverPage() {
   }
 
   if (isLoading) return <DashboardMessage message="Loading your driver dashboard..." />
+  if (!driver && needsProfile) return (
+    <section className="mx-auto max-w-xl rounded-2xl border border-slate-200 bg-white p-8 shadow-sm">
+      <h1 className="text-2xl font-bold text-slate-950">Complete your driver profile</h1>
+      <p className="mt-2 text-slate-600">Your account is registered. Add your driver details before accepting rides.</p>
+      <form className="mt-6 grid gap-4" onSubmit={handleProfileSubmit}>
+        {[
+          { name: 'name', label: 'Full name', type: 'text' },
+          { name: 'email', label: 'Email', type: 'email' },
+          { name: 'phone', label: 'Phone number', type: 'tel' },
+          { name: 'vehicleDetails', label: 'Vehicle details', type: 'text' },
+          { name: 'latitude', label: 'Latitude (-90 to 90)', type: 'number', min: -90, max: 90 },
+          { name: 'longitude', label: 'Longitude (-180 to 180)', type: 'number', min: -180, max: 180 },
+        ].map((field) => (
+          <label key={field.name} className="text-sm font-semibold text-slate-700">
+            {field.label}
+            <input className="mt-2 w-full rounded-lg border border-slate-300 px-3 py-2"
+              name={field.name} type={field.type} min={field.min} max={field.max}
+              step={field.type === 'number' ? 'any' : undefined} required
+              value={profileForm[field.name]}
+              onChange={(event) => setProfileForm((previous) => ({
+                ...previous, [field.name]: event.target.value,
+              }))} />
+          </label>
+        ))}
+        {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
+        <button disabled={isSaving} className="rounded-lg bg-sky-600 px-4 py-3 font-semibold text-white disabled:opacity-60" type="submit">
+          {isSaving ? 'Creating profile...' : 'Save driver profile'}
+        </button>
+      </form>
+    </section>
+  )
   if (!driver) return <DashboardMessage message={error || 'Your driver profile could not be loaded.'} isError />
 
   const currentRide = rides.find((ride) => ride.driverId === driver.id && !['RIDE_COMPLETED', 'PAYMENT_PENDING'].includes(ride.status))

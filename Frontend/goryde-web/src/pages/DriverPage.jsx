@@ -51,7 +51,8 @@ function DriverPage() {
     setError('')
 
     try {
-      const [currentDriver, driverRides] = await Promise.all([getCurrentDriver(), getDriverRides()])
+      const currentDriver = await getCurrentDriver()
+      const driverRides = await getDriverRides()
       setDriver(currentDriver)
       setNeedsProfile(false)
       setRides(driverRides)

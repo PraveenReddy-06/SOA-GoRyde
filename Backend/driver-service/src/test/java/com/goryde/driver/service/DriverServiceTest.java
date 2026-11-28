@@ -46,12 +46,32 @@ class DriverServiceTest {
 
     @Test
     void createsDriverOffline() {
+        when(identityProvider.currentRole()).thenReturn(Optional.of("DRIVER"));
+        when(identityProvider.currentUserId()).thenReturn(Optional.of(14L));
+        when(repository.findByUserId(14L)).thenReturn(Optional.empty());
         when(repository.save(any(Driver.class))).thenAnswer(invocation -> {
             Driver driver = invocation.getArgument(0);
             driver.setId(1L);
             return driver;
         });
         assertThat(service.create(request).availability()).isEqualTo(DriverAvailability.OFFLINE);
+    }
+
+    @Test
+    void rejectsUnauthenticatedDriverProfileCreation() {
+        assertThatThrownBy(() -> service.create(request))
+                .isInstanceOf(ForbiddenDriverAccessException.class);
+    }
+
+    @Test
+    void rejectsDuplicateDriverProfileCreation() {
+        when(identityProvider.currentRole()).thenReturn(Optional.of("DRIVER"));
+        when(identityProvider.currentUserId()).thenReturn(Optional.of(14L));
+        when(repository.findByUserId(14L)).thenReturn(Optional.of(driver(7L, DriverAvailability.OFFLINE, null, null)));
+
+        assertThatThrownBy(() -> service.create(request))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("already exists");
     }
 
     @Test

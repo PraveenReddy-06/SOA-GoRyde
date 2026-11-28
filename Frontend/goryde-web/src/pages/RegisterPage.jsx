@@ -21,7 +21,7 @@ function RegisterPage() {
     if (!form.name.trim()) nextErrors.name = 'Name is required.'
     if (!form.email.trim()) nextErrors.email = 'Email is required.'
     else if (!/^\S+@\S+\.\S+$/.test(form.email)) nextErrors.email = 'Enter a valid email address.'
-    if (form.password.length < 6) nextErrors.password = 'Password must be at least 6 characters.'
+    if (form.password.length < 8) nextErrors.password = 'Password must be at least 8 characters.'
     setErrors(nextErrors)
     return Object.keys(nextErrors).length === 0
   }

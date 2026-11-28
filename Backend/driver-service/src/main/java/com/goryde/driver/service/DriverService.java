@@ -39,8 +39,16 @@ public class DriverService {
     }
 
     public DriverResponse create(DriverRequest request) {
+        if (!"DRIVER".equals(identityProvider.currentRole().orElse(null))) {
+            throw new ForbiddenDriverAccessException("Only drivers can create driver profiles");
+        }
+        Long userId = identityProvider.currentUserId()
+                .orElseThrow(() -> new ForbiddenDriverAccessException("Authenticated driver identity is required"));
+        if (driverRepository.findByUserId(userId).isPresent()) {
+            throw new IllegalArgumentException("A driver profile already exists for this account");
+        }
         Driver driver = new Driver();
-        identityProvider.currentUserId().ifPresent(driver::setUserId);
+        driver.setUserId(userId);
         applyDetails(driver, request);
         return DriverResponse.from(driverRepository.save(driver));
     }

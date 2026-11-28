@@ -24,6 +24,14 @@ export function isForbidden(error) {
   return error.status === 403
 }
 
+export async function createDriverProfile(details) {
+  try {
+    return unwrapDriver(await api.post('/api/drivers', details))
+  } catch (error) {
+    throw getErrorMessage(error, 'Unable to create your driver profile.')
+  }
+}
+
 export async function getCurrentDriver() {
   try {
     return unwrapDriver(await api.get('/api/drivers/me'))

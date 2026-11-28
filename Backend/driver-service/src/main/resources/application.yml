@@ -10,9 +10,9 @@ spring:
             readTimeout: 3000
             loggerLevel: basic
   datasource:
-    url: ${DB_URL:jdbc:mysql://localhost:3306/goryde_driver?createDatabaseIfNotExist=true&serverTimezone=UTC}
-    username: root
-    password: 123
+    url: "jdbc:mysql://localhost:3306/goryde_driver?serverTimezone=UTC"
+    username:  goryde_local
+    password: "root"
     driver-class-name: com.mysql.cj.jdbc.Driver
   jpa:
     hibernate:

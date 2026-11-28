@@ -2,9 +2,9 @@ spring:
   application:
     name: payment-service
   datasource:
-    url: ${DB_URL:jdbc:mysql://localhost:3306/goryde_payment?createDatabaseIfNotExist=true&serverTimezone=UTC}
-    username: root
-    password: 123
+    url: "jdbc:mysql://localhost:3306/goryde_payment?serverTimezone=UTC"
+    username: goryde_local
+    password: "root"
     driver-class-name: com.mysql.cj.jdbc.Driver
   jpa:
     hibernate:

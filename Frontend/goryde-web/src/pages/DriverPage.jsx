@@ -4,6 +4,7 @@ import { useAuth } from '../context/AuthContext'
 import {
   acceptRide,
   completeRide,
+  createDriverProfile,
   getCurrentDriver,
   getDriverRides,
   isForbidden,
@@ -27,7 +28,7 @@ const rideActions = {
 
 function DriverPage() {
   const { user, logout } = useAuth()
-  const [driver, setDriver] = useState(null)
+  const [driver, setDriver] = useState()
   const [rides, setRides] = useState([])
   const [isLoading, setIsLoading] = useState(true)
   const [isRefreshing, setIsRefreshing] = useState(false)
@@ -45,15 +46,39 @@ function DriverPage() {
     setError('')
 
     try {
-      const [currentDriver, driverRides] = await Promise.all([getCurrentDriver(), getDriverRides()])
+      const currentDriver = await getCurrentDriver()
       setDriver(currentDriver)
-      setRides(driverRides)
+      if (!currentDriver) return
       setLocation({ latitude: currentDriver.latitude ?? '', longitude: currentDriver.longitude ?? '' })
+      setRides(await getDriverRides())
     } catch (requestError) {
       handleRequestError(requestError)
     } finally {
       setIsLoading(false)
       setIsRefreshing(false)
+    }
+  }
+
+  async function handleProfileSubmit(event) {
+    event.preventDefault()
+    const fields = new FormData(event.currentTarget)
+    setIsSaving(true)
+    setError('')
+    try {
+      await createDriverProfile({
+        name: user.name,
+        email: user.email,
+        phone: fields.get('phone').trim(),
+        vehicleDetails: fields.get('vehicleDetails').trim(),
+        latitude: Number(location.latitude),
+        longitude: Number(location.longitude),
+      })
+      toast.success('Driver profile created.')
+      await loadDashboard()
+    } catch (requestError) {
+      handleRequestError(requestError)
+    } finally {
+      setIsSaving(false)
     }
   }
 
@@ -106,8 +131,6 @@ function DriverPage() {
       message = 'Your session has expired. Please log in again.'
     } else if (isForbidden(requestError)) {
       message = 'You are not allowed to access this driver resource.'
-    } else if (requestError.status === 404) {
-      message = 'No driver profile exists for this account.'
     } else if (requestError.status === 503) {
       message = 'The assigned rides service is temporarily unavailable. Please try again shortly.'
     }
@@ -117,7 +140,30 @@ function DriverPage() {
   }
 
   if (isLoading) return <DashboardMessage message="Loading your driver dashboard..." />
-  if (!driver) return <DashboardMessage message={error || 'Your driver profile could not be loaded.'} isError />
+  if (driver === undefined) return <DashboardMessage message={error || 'Your driver profile could not be loaded.'} isError />
+  if (driver === null) {
+    return (
+      <section className="mx-auto max-w-xl rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+        <h1 className="text-2xl font-bold text-slate-950">Set up your driver profile</h1>
+        <form className="mt-6 space-y-4" onSubmit={handleProfileSubmit}>
+          <label className="block text-sm font-semibold text-slate-700">
+            Phone
+            <input className="mt-2 w-full rounded-lg border border-slate-300 px-3 py-2" name="phone" required type="tel" />
+          </label>
+          <label className="block text-sm font-semibold text-slate-700">
+            Vehicle details
+            <input className="mt-2 w-full rounded-lg border border-slate-300 px-3 py-2" name="vehicleDetails" required />
+          </label>
+          <CoordinateInput label="Latitude" name="latitude" value={location.latitude} onChange={setLocation} />
+          <CoordinateInput label="Longitude" name="longitude" value={location.longitude} onChange={setLocation} />
+          {error && <p className="text-sm text-red-700" role="alert">{error}</p>}
+          <button className="rounded-lg bg-sky-600 px-4 py-2.5 font-semibold text-white disabled:opacity-60" disabled={isSaving} type="submit">
+            {isSaving ? 'Creating...' : 'Create driver profile'}
+          </button>
+        </form>
+      </section>
+    )
+  }
 
   const currentRide = rides.find((ride) => ride.driverId === driver.id && !['RIDE_COMPLETED', 'PAYMENT_PENDING'].includes(ride.status))
 

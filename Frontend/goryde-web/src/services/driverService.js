@@ -28,7 +28,19 @@ export async function getCurrentDriver() {
   try {
     return unwrapDriver(await api.get('/api/drivers/me'))
   } catch (error) {
+    if (error.response?.status === 404 &&
+        error.response.data?.message?.startsWith('No driver profile found for authenticated user:')) {
+      return null
+    }
     throw getErrorMessage(error, 'Unable to load your driver profile.')
+  }
+}
+
+export async function createDriverProfile(details) {
+  try {
+    return unwrapDriver(await api.post('/api/drivers', details))
+  } catch (error) {
+    throw getErrorMessage(error, 'Unable to create your driver profile.')
   }
 }
 

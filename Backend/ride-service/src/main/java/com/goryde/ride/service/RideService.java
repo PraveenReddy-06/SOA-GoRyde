@@ -69,6 +69,10 @@ public class RideService {
         ride.setEstimatedDurationMinutes(durationMinutes);
         ride.setFare(fareCalculator.calculate(distanceKm, durationMinutes));
         ride.setStatus(RideStatus.REQUESTED);
+        ride.setScheduledPickupAt(request.scheduledPickupAt());
+        if (request.scheduledPickupAt() != null) {
+            return RideResponse.from(rideRepository.save(ride));
+        }
         Ride savedRide = rideRepository.save(ride);
         return driverMatchingService.matchAndAssign(savedRide);
     }
@@ -120,7 +124,7 @@ public class RideService {
 
     @Transactional
     public RideResponse cancel(Long rideId) {
-        Ride ride = findRide(rideId);
+        Ride ride = rideRepository.findForUpdate(rideId).orElseThrow(() -> new RideNotFoundException(rideId));
         requirePassengerOrAdmin();
         if (currentUserId().isPresent() && !currentUserId().get().equals(ride.getPassengerId())) {
             throw new UnauthorizedRideAccessException();

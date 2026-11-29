@@ -28,7 +28,7 @@ class RideControllerTest {
     void returnsRideForRetrieval() throws Exception {
         when(rideService.getById(1L)).thenReturn(new RideResponse(1L, 42L, null, "Pickup", "Drop",
                 null, new BigDecimal("10.00"), 30, new BigDecimal("28.50"),
-                RideStatus.REQUESTED, null, null));
+                RideStatus.REQUESTED, null, null, null));
 
         mockMvc.perform(get("/api/rides/1")).andExpect(status().isOk());
     }
@@ -44,7 +44,7 @@ class RideControllerTest {
     void returnsDriverRidesForDriver() throws Exception {
         when(rideService.findMyDriverRides()).thenReturn(java.util.List.of(new RideResponse(3L, 42L, 7L, "Pickup",
                 "Drop", null, new BigDecimal("10.00"), 30, new BigDecimal("28.50"),
-                RideStatus.DRIVER_ASSIGNED, null, null)));
+                RideStatus.DRIVER_ASSIGNED, null, null, null)));
 
         mockMvc.perform(get("/api/rides/driver/my-rides")).andExpect(status().isOk());
     }

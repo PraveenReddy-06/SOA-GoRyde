@@ -51,7 +51,7 @@ class RideServiceTest {
         service = new RideService(repository, distanceCalculator, fareCalculator, properties,
             identityProvider, driverMatchingService, driverServiceClient);
         request = new CreateRideRequest("Pickup", "Drop", decimal("40.0"), decimal("-73.0"),
-                decimal("40.1"), decimal("-73.1"));
+                decimal("40.1"), decimal("-73.1"), null);
     }
 
     @Test
@@ -94,7 +94,7 @@ class RideServiceTest {
     @Test
     void allowsCancellationAndMakesItIdempotent() {
         Ride ride = ride(1L, 42L, RideStatus.DRIVER_ASSIGNED);
-        when(repository.findById(1L)).thenReturn(Optional.of(ride));
+        when(repository.findForUpdate(1L)).thenReturn(Optional.of(ride));
         when(repository.save(ride)).thenReturn(ride);
 
         assertThat(service.cancel(1L).status()).isEqualTo(RideStatus.CANCELLED);
@@ -104,7 +104,7 @@ class RideServiceTest {
     @Test
     void rejectsCancellationAfterRideStarts() {
         Ride ride = ride(1L, 42L, RideStatus.RIDE_STARTED);
-        when(repository.findById(1L)).thenReturn(Optional.of(ride));
+        when(repository.findForUpdate(1L)).thenReturn(Optional.of(ride));
 
         assertThatThrownBy(() -> service.cancel(1L))
                 .isInstanceOf(InvalidRideTransitionException.class);

@@ -7,6 +7,7 @@ import jakarta.persistence.Enumerated;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.Index;
 import jakarta.persistence.PrePersist;
 import jakarta.persistence.PreUpdate;
 import jakarta.persistence.Table;
@@ -18,7 +19,7 @@ import java.math.BigDecimal;
 import java.time.Instant;
 
 @Entity
-@Table(name = "rides")
+@Table(name = "rides", indexes = @Index(name = "idx_rides_due", columnList = "status, scheduled_pickup_at"))
 @Getter
 @Setter
 @NoArgsConstructor
@@ -29,6 +30,9 @@ public class Ride {
 
     private Long passengerId;
     private Long driverId;
+
+    @Column(name = "scheduled_pickup_at")
+    private Instant scheduledPickupAt;
 
     @Column(nullable = false)
     private String pickupLocation;

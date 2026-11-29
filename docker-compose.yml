@@ -1,0 +1,83 @@
+# Folder names under ./Backend are ASSUMPTIONS: rename to match your repo.
+# Ports (from your application.yml files): gateway 8080, ride 8081, driver 8082,
+# payment 8083, auth 8084, eureka 8761.
+x-spring-env: &spring-env
+  EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eureka-server:8761/eureka/
+  EUREKA_INSTANCE_PREFER_IP_ADDRESS: "true"
+  SPRING_DATASOURCE_USERNAME: root
+  SPRING_DATASOURCE_PASSWORD: ${DB_PASSWORD}
+
+x-db-wait: &db-wait
+  depends_on:
+    mysql: { condition: service_healthy }
+    eureka-server: { condition: service_started }
+
+services:
+  mysql:
+    image: mysql:8
+    restart: always
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DB_PASSWORD}
+    volumes:
+      - mysql-data:/var/lib/mysql
+      - ./init-db.sql:/docker-entrypoint-initdb.d/init.sql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h localhost -p$$MYSQL_ROOT_PASSWORD"]
+      interval: 10s
+      retries: 12
+
+  eureka-server:
+    build: { context: ./Backend/eureka-server, dockerfile: ../../Dockerfile.spring }
+    restart: on-failure
+    ports: ["8761:8761"]
+
+  auth-service:
+    build: { context: ./Backend/auth-service, dockerfile: ../../Dockerfile.spring }
+    restart: on-failure
+    environment:
+      <<: *spring-env
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/goryde_auth?serverTimezone=UTC&allowPublicKeyRetrieval=true&useSSL=false
+      APP_JWT_SECRET: ${JWT_SECRET}
+    <<: *db-wait
+
+  driver-service:
+    build: { context: ./Backend/driver-service, dockerfile: ../../Dockerfile.spring }
+    restart: on-failure
+    environment:
+      <<: *spring-env
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/goryde_driver?serverTimezone=UTC&allowPublicKeyRetrieval=true&useSSL=false
+    <<: *db-wait
+
+  ride-service:
+    build: { context: ./Backend/ride-service, dockerfile: ../../Dockerfile.spring }
+    restart: on-failure
+    environment:
+      <<: *spring-env
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/goryde_ride?serverTimezone=UTC&allowPublicKeyRetrieval=true&useSSL=false
+    <<: *db-wait
+
+  payment-service:
+    build: { context: ./Backend/payment-service, dockerfile: ../../Dockerfile.spring }
+    restart: on-failure
+    environment:
+      <<: *spring-env
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/goryde_payment?serverTimezone=UTC&allowPublicKeyRetrieval=true&useSSL=false
+    <<: *db-wait
+
+  api-gateway:
+    build: { context: ./Backend/api-gateway, dockerfile: ../../Dockerfile.spring }
+    restart: on-failure
+    environment:
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eureka-server:8761/eureka/
+      EUREKA_INSTANCE_PREFER_IP_ADDRESS: "true"
+    ports: ["8080:8080"]
+    depends_on: [eureka-server, auth-service, ride-service, driver-service, payment-service]
+
+  frontend:
+    build: { context: ., dockerfile: Dockerfile.frontend }
+    restart: always
+    ports: ["80:80"]
+    depends_on: [api-gateway]
+
+volumes:
+  mysql-data:

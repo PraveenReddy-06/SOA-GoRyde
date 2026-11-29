@@ -11,6 +11,8 @@ const initialForm = {
 
 function BookRide({ onSubmit, isSubmitting }) {
   const [form, setForm] = useState(initialForm)
+  const [scheduleLater, setScheduleLater] = useState(false)
+  const [pickupTime, setPickupTime] = useState('')
   const [errors, setErrors] = useState({})
 
   function updateField(event) {
@@ -29,6 +31,9 @@ function BookRide({ onSubmit, isSubmitting }) {
       else if (!Number.isFinite(Number(form[field]))) nextErrors[field] = 'Enter a valid number.'
     })
 
+    if (scheduleLater && !(new Date(pickupTime).getTime() > Date.now())) {
+      nextErrors.pickupTime = 'Choose a future pickup date and time.'
+    }
     setErrors(nextErrors)
     return Object.keys(nextErrors).length === 0
   }
@@ -38,6 +43,7 @@ function BookRide({ onSubmit, isSubmitting }) {
     if (!validate()) return
 
     onSubmit({
+      ...(scheduleLater && { scheduledPickupAt: new Date(pickupTime).toISOString() }),
       pickupLocation: form.pickupLocation.trim(),
       dropLocation: form.dropLocation.trim(),
       pickupLatitude: Number(form.pickupLatitude),
@@ -59,8 +65,18 @@ function BookRide({ onSubmit, isSubmitting }) {
         <Field label="Drop latitude" name="dropLatitude" type="number" step="any" value={form.dropLatitude} onChange={updateField} error={errors.dropLatitude} />
         <Field label="Drop longitude" name="dropLongitude" type="number" step="any" value={form.dropLongitude} onChange={updateField} error={errors.dropLongitude} />
       </div>
+      <label className="flex items-center gap-2 text-sm font-medium text-slate-700">
+        <input type="checkbox" checked={scheduleLater} onChange={(event) => setScheduleLater(event.target.checked)} />
+        Schedule for later
+      </label>
+      {scheduleLater && (
+        <div>
+          <Field label={`Pickup time (${Intl.DateTimeFormat().resolvedOptions().timeZone})`} name="pickupTime" type="datetime-local" value={pickupTime} onChange={(event) => setPickupTime(event.target.value)} error={errors.pickupTime} />
+          <p className="mt-2 text-sm text-slate-600">We’ll start looking for a driver at your selected time.</p>
+        </div>
+      )}
       <button className="rounded-lg bg-sky-600 px-5 py-3 font-semibold text-white hover:bg-sky-700 disabled:cursor-not-allowed disabled:opacity-60" disabled={isSubmitting} type="submit">
-        {isSubmitting ? 'Booking ride...' : 'Book a ride'}
+        {isSubmitting ? 'Booking ride...' : scheduleLater ? 'Schedule ride' : 'Book a ride'}
       </button>
     </form>
   )

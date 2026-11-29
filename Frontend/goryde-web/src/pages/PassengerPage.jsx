@@ -141,6 +141,7 @@ function RideSummary({ ride, onView, onCancel, cancellingRideId }) {
       </div>
       <div className="grid gap-3 text-sm text-slate-600 sm:grid-cols-2">
         <Info label="Ride ID" value={rideId || 'Unavailable'} />
+        {ride.scheduledPickupAt && <Info label="Scheduled pickup" value={formatDate(ride.scheduledPickupAt)} />}
         <Info label="Driver" value={getDriverName(ride)} />
         <Info label="Fare" value={formatValue(ride.fare, 'Not assigned')} />
         <Info label="Created" value={formatDate(ride.createdAt || ride.createdTime)} />
@@ -166,6 +167,7 @@ function RideDetails({ ride, isLoading, onCancel, cancellingRideId }) {
       <dl className="mt-6 grid gap-5 sm:grid-cols-2">
         <Info label="Pickup" value={ride.pickupLocation || ride.pickup || 'Unavailable'} />
         <Info label="Drop" value={ride.dropLocation || ride.drop || 'Unavailable'} />
+        {ride.scheduledPickupAt && <Info label="Scheduled pickup" value={formatDate(ride.scheduledPickupAt)} />}
         <Info label="Driver" value={getDriverName(ride)} />
         <Info label="Fare" value={formatValue(ride.fare, 'Not assigned')} />
         <Info label="Distance" value={formatValue(ride.distance, 'Not available')} />
@@ -189,6 +191,9 @@ function getRideId(ride) {
 }
 
 function getStatus(ride) {
+  if (ride?.scheduledPickupAt && ride.status === 'REQUESTED') {
+    return new Date(ride.scheduledPickupAt).getTime() > Date.now() ? 'Scheduled' : 'Awaiting driver'
+  }
   return ride?.status || 'Unknown'
 }
 
@@ -207,7 +212,7 @@ function formatDate(value) {
 }
 
 function canCancel(ride) {
-  return ride?.canCancel === true || ride?.cancellable === true
+  return (ride?.scheduledPickupAt && ride.status === 'REQUESTED') || ride?.canCancel === true || ride?.cancellable === true
 }
 
 export default PassengerPage

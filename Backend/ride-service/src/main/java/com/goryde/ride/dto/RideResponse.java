@@ -18,13 +18,14 @@ public record RideResponse(
         BigDecimal fare,
         RideStatus status,
         Instant createdAt,
-        Instant updatedAt) {
+        Instant updatedAt,
+        Instant scheduledPickupAt) {
     public static RideResponse from(Ride ride) {
         return new RideResponse(ride.getId(), ride.getPassengerId(), ride.getDriverId(),
                 ride.getPickupLocation(), ride.getDropLocation(),
                 new Coordinates(ride.getPickupLatitude(), ride.getPickupLongitude(),
                         ride.getDropLatitude(), ride.getDropLongitude()), ride.getDistanceKm(),
                 ride.getEstimatedDurationMinutes(), ride.getFare(), ride.getStatus(),
-                ride.getCreatedAt(), ride.getUpdatedAt());
+                ride.getCreatedAt(), ride.getUpdatedAt(), ride.getScheduledPickupAt());
     }
 }
